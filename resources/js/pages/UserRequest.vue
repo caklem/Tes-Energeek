@@ -38,6 +38,10 @@
                 <p class="text-sm text-yellow-700">{{ $page.props.flash.pending_notice }}</p>
             </div>
 
+            <div v-if="error" class="rounded-xl border border-red-200 bg-red-50 p-4">
+                <p class="text-sm text-red-700">{{ error }}</p>
+            </div>
+
             <div v-if="$page.props.errors?.message" class="rounded-xl border border-red-200 bg-red-50 p-4">
                 <p class="text-sm text-red-700">{{ $page.props.errors.message }}</p>
             </div>
@@ -261,7 +265,8 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive, withDefaults } from 'vue'
-import { router, Head } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
+import api from '@/lib/axios'
 import AppLayout from '@/layouts/AppLayout.vue'
 import {
     Calendar,
@@ -300,6 +305,7 @@ console.log('Props received:', {
 })
 
 const submitting = ref(false)
+const error = ref<string | null>(null)
 
 // Role switcher states
 const currentRole = ref('User')
@@ -434,7 +440,7 @@ const formatDate = (dateString: string) => {
     return `${day} ${month} ${year}`
 }
 
-const submitRequest = () => {
+const submitRequest = async () => {
     console.log('========== SUBMIT TRIGGERED ==========')
     console.log('canSubmit:', canSubmit.value)
     console.log('Form data:', form)
@@ -459,22 +465,33 @@ const submitRequest = () => {
     }
 
     submitting.value = true
-    console.log('✅ Submitting to /user/leave-requests with data:', form)
+    error.value = null
+    console.log('✅ Submitting to /api/leave-request with data:', form)
 
-    router.post('/user/leave-requests', form, {
-        onSuccess: (response) => {
-            console.log('✅ Success:', response)
-            submitting.value = false
-            // Server akan redirect dengan flash message
-        },
-        onError: (errors) => {
-            console.error('❌ Error submitting request:', errors)
-            submitting.value = false
-        },
-        onFinish: () => {
-            console.log('Request finished')
-            submitting.value = false
-        }
-    })
+    try {
+        const response = await api.post('/leave-request', {
+            leave_type_id: parseInt(form.leave_type_id),
+            start_date: form.start_date,
+            end_date: form.end_date,
+            reason: form.reason
+        })
+
+        console.log('✅ Success:', response.data)
+
+        // Reset form
+        form.leave_type_id = ''
+        form.start_date = ''
+        form.end_date = ''
+        form.reason = ''
+
+        // Redirect to user history
+        setTimeout(() => {
+            window.location.href = '/user/history'
+        }, 1000)
+    } catch (err: any) {
+        console.error('❌ Error submitting request:', err)
+        error.value = err.response?.data?.message || 'Terjadi kesalahan saat mengajukan cuti'
+        submitting.value = false
+    }
 }
 </script>
