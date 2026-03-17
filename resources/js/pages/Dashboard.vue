@@ -37,6 +37,7 @@ const props = defineProps<{
     stats: { pending: number; approved: number; rejected: number };
     pendingRequests: LeaveRequest[];
     allRequests: AllRequest[];
+    users: Array<{ id: number; name: string; email: string }>;
 }>();
 
 const approving = ref<LeaveRequest | null>(null);
@@ -53,6 +54,7 @@ const typeFilter = ref('all');
 // Role switcher states
 const currentRole = ref('Admin');
 const showRoleModal = ref(false);
+const selectedUserId = ref<string>('');
 
 // Role switcher functions
 const switchToUser = () => {
@@ -64,12 +66,17 @@ const switchToAdmin = () => {
 };
 
 const confirmUserSwitch = () => {
-    // Redirect to user dashboard
-    router.visit('/user/quota');
+    if (!selectedUserId.value) {
+        alert('Silakan pilih user terlebih dahulu');
+        return;
+    }
+    // Redirect to user dashboard with user_id as query param
+    router.visit(`/user/quota?user_id=${selectedUserId.value}`);
 };
 
 const closeRoleModal = () => {
     showRoleModal.value = false;
+    selectedUserId.value = ''; // Reset selection
 };
 
 // Get unique leave types for filter
@@ -576,6 +583,20 @@ function submitDelete() {
 
                 <div class="p-6">
                     <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pilih User</label>
+                        <select
+                            v-model="selectedUserId"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900"
+                            required
+                        >
+                            <option value="">-- Pilih User --</option>
+                            <option v-for="user in props.users" :key="user.id" :value="user.id">
+                                {{ user.name }} ({{ user.email }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
                         <div class="flex items-center p-4 bg-blue-50 rounded-lg">
                             <div class="flex-shrink-0">
                                 <CheckCircle class="h-5 w-5 text-blue-400" />
@@ -604,7 +625,8 @@ function submitDelete() {
                         <button
                             type="button"
                             @click="confirmUserSwitch"
-                            class="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-600"
+                            :disabled="!selectedUserId"
+                            class="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
                         >
                             Masuk User Dashboard
                         </button>

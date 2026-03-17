@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LeaveRequest;
+use App\Models\User;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -65,10 +66,14 @@ class DashboardController extends Controller
                 ];
             });
 
+        // Get all users for role switcher
+        $users = User::all(['id', 'name', 'email'])->toArray();
+
         return Inertia::render('Dashboard', [
             'stats'           => $stats,
             'pendingRequests' => $pendingRequests,
             'allRequests'     => $allRequests,
+            'users'           => $users,
         ]);
     }
 

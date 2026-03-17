@@ -7,7 +7,10 @@
             <div class="flex items-start justify-between">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900">Dashboard User - Sisa Kuota Cuti</h1>
-                    <p class="mt-1 text-sm text-gray-500">Kelola kuota cuti dan ajukan permohonan cuti Anda.</p>
+                    <p v-if="props.isAdminViewing" class="mt-1 text-sm text-yellow-600">
+                        📋 Anda sedang melihat dashboard user: <strong>{{ props.viewingUser.name }}</strong> ({{ props.viewingUser.email }})
+                    </p>
+                    <p v-else class="mt-1 text-sm text-gray-500">Kelola kuota cuti dan ajukan permohonan cuti Anda.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="rounded border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-500">Role</span>
@@ -138,7 +141,7 @@
             </div>
 
             <!-- Quick Actions -->
-            <div class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+            <!-- <div class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
                 <div class="border-b border-gray-100 px-5 py-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -187,7 +190,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </div> -->
         </div>
 
         <!-- Role Switch Modal -->
@@ -274,6 +277,8 @@ interface Stats {
 interface Props {
     leaveBalances: LeaveBalance[]
     stats: Stats
+    viewingUser: { id: number; name: string; email: string }
+    isAdminViewing: boolean
 }
 
 const props = defineProps<Props>()
