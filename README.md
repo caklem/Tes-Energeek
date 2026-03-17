@@ -439,6 +439,280 @@ php artisan test --filter=UserManagementTest
 
 ---
 
+## 🔌 API Documentation (Postman)
+
+API base URL: **`http://localhost:8000/api`**
+
+### 🔐 Authentication
+
+#### 1. Login
+```http
+POST /api/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "password"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Login berhasil",
+  "token": "1|xxxxxxxxxxxxxxxxxxxx",
+  "user": {
+    "id": 1,
+    "name": "Test User",
+    "email": "test@example.com",
+    "email_verified_at": null,
+    "created_at": "2026-03-17T12:00:00Z",
+    "updated_at": "2026-03-17T12:00:00Z"
+  }
+}
+```
+
+**Gunakan token di setiap request authenticated:**
+```http
+Authorization: Bearer 1|xxxxxxxxxxxxxxxxxxxx
+```
+
+---
+
+#### 2. Logout
+```http
+POST /api/logout
+Authorization: Bearer {token}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Berhasil logout"
+}
+```
+
+---
+
+### 📋 Leave Requests
+
+#### 3. Get Leave Request History
+```http
+GET /api/leave-request
+Authorization: Bearer {token}
+```
+
+**Response (200 OK):**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "user_id": 1,
+      "leave_type_id": 1,
+      "start_date": "2026-04-01",
+      "end_date": "2026-04-03",
+      "total_days": 3,
+      "reason": "Keperluan keluarga",
+      "status": "pending",
+      "responded_by": null,
+      "admin_notes": null,
+      "responded_at": null,
+      "created_at": "2026-03-17T12:00:00Z",
+      "updated_at": "2026-03-17T12:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+#### 4. Create Leave Request
+```http
+POST /api/leave-request
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "leave_type_id": 1,
+  "start_date": "2026-04-01",
+  "end_date": "2026-04-03",
+  "reason": "Keperluan keluarga"
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "message": "Leave request created successfully",
+  "data": {
+    "id": 2,
+    "user_id": 1,
+    "leave_type_id": 1,
+    "start_date": "2026-04-01",
+    "end_date": "2026-04-03",
+    "total_days": 3,
+    "reason": "Keperluan keluarga",
+    "status": "pending"
+  }
+}
+```
+
+**Validasi yang dilakukan:**
+- ✅ Tanggal valid (start_date ≤ end_date, tidak di masa lalu)
+- ✅ Kuota cukup (sisa balance > total_days)
+- ✅ Tidak ada overlap dengan request pending/approved
+
+**Response (422 Unprocessable Entity) - Jika validasi gagal:**
+```json
+{
+  "message": "Kuota tidak cukup",
+  "errors": {
+    "leave_type_id": ["Sisa kuota hanya 2 hari, Anda mengajukan 5 hari"]
+  }
+}
+```
+
+---
+
+#### 5. Approve Leave Request
+```http
+POST /api/leave-request/{id}/approve
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "admin_notes": "Disetujui"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Leave request approved",
+  "data": {
+    "id": 1,
+    "status": "approved",
+    "responded_by": 1,
+    "admin_notes": "Disetujui",
+    "responded_at": "2026-03-17T13:00:00Z"
+  }
+}
+```
+
+---
+
+#### 6. Reject Leave Request
+```http
+POST /api/leave-request/{id}/reject
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "admin_notes": "Alasan penolakan"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Leave request rejected",
+  "data": {
+    "id": 1,
+    "status": "rejected",
+    "responded_by": 1,
+    "admin_notes": "Alasan penolakan",
+    "responded_at": "2026-03-17T13:00:00Z"
+  }
+}
+```
+
+---
+
+#### 7. Cancel Leave Request
+```http
+POST /api/leave-request/{id}/cancel
+Authorization: Bearer {token}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Leave request cancelled",
+  "data": {
+    "id": 1,
+    "status": "cancelled"
+  }
+}
+```
+
+---
+
+#### 8. Delete Leave Request
+```http
+DELETE /api/leave-request/{id}
+Authorization: Bearer {token}
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Leave request deleted"
+}
+```
+
+---
+
+### 📌 API Response Status Codes
+
+| Code | Meaning | Contoh |
+|------|---------|---------|
+| 200 | OK | Request berhasil |
+| 201 | Created | Resource berhasil dibuat |
+| 400 | Bad Request | Format request salah |
+| 401 | Unauthorized | Token invalid/expired |
+| 422 | Unprocessable Entity | Validasi gagal |
+| 404 | Not Found | Resource tidak ditemukan |
+| 500 | Internal Server Error | Server error |
+
+---
+
+### 🧪 Testing API dengan Postman
+
+#### Langkah 1: Import ke Postman
+Buat collection baru di Postman dengan environment:
+```json
+{
+  "base_url": "http://localhost:8000",
+  "token": ""
+}
+```
+
+#### Langkah 2: Setup Requests
+
+**Pre-request Script** (untuk semua request):
+```javascript
+// Placeholder - tidak perlu jika manual set token
+```
+
+**Authorization Tab:**
+- Type: Bearer Token
+- Token: `{{token}}`
+
+#### Langkah 3: Login dulu
+1. POST `/api/login` dengan credentials
+2. Copy token dari response
+3. Set variable `{{token}}` di Postman environment
+
+#### Langkah 4: Test Endpoints
+- GET `/api/leave-request` (lihat history)
+- POST `/api/leave-request` (buat request baru)
+- POST `/api/leave-request/1/approve` (approve)
+- POST `/api/leave-request/1/reject` (reject)
+- Etc.
+
+---
+
 ## Membuat User Manual
 
 Jika ingin menambah user baru via **Tinker**:
